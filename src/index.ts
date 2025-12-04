@@ -4,6 +4,13 @@ import http from 'http';
 import { loadConfig } from './config';
 import { HealthCheckResponse } from './types';
 
+if (process.stdout.setDefaultEncoding) {
+  process.stdout.setDefaultEncoding('utf8');
+}
+if (process.stderr.setDefaultEncoding) {
+  process.stderr.setDefaultEncoding('utf8');
+}
+
 class SlackBot {
   private slack: WebClient;
   private config: ReturnType<typeof loadConfig>;
@@ -81,7 +88,11 @@ class SlackBot {
         res.writeHead(200, { 'Content-Type': 'text/html' });
         res.end(`
           <html>
-            <head><title>Slack Daily Bot</title></head>
+            <head>
+              <meta charset="UTF-8">
+              <meta name="viewport" content="width=device-width, initial-scale=1.0">
+              <title>Slack Daily Bot</title>
+            </head>
             <body style="font-family: Arial; padding: 20px;">
               <h1>🤖 Slack Daily Bot</h1>
               <p><strong>Status:</strong> Running ✅</p>
