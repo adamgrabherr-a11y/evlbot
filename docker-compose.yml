@@ -1,0 +1,18 @@
+version: '3.8'
+
+services:
+  slack-bot:
+    build: .
+    container_name: slack-bot-ts
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "8080:8080"
+    environment:
+      - NODE_ENV=production
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
