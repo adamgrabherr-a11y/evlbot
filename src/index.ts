@@ -1,6 +1,7 @@
 import { WebClient, ChatPostMessageResponse } from '@slack/web-api';
 import cron from 'node-cron';
 import http from 'http';
+import https from 'https';
 import { loadConfig } from './config';
 import { HealthCheckResponse } from './types';
 
@@ -15,6 +16,7 @@ class SlackBot {
   private slack: WebClient;
   private config: ReturnType<typeof loadConfig>;
   private server: http.Server | null = null;
+  private selfPingInterval: NodeJS.Timeout | null = null;
 
   constructor() {
     this.config = loadConfig();
@@ -116,9 +118,63 @@ class SlackBot {
     });
   }
 
+  startSelfPing(): void {
+    const PING_INTERVAL = 14 * 60 * 1000; // 14 minutes in milliseconds
+
+    const ping = () => {
+      if (this.config.serviceUrl) {
+        // Use external URL for Render.com (HTTPS)
+        const url = `${this.config.serviceUrl}/health`;
+
+        https.get(url, (res) => {
+          const timestamp = new Date().toISOString();
+          console.log(`🏓 [${timestamp}] Self-ping successful (status: ${res.statusCode})`);
+        }).on('error', (error) => {
+          console.error('Self-ping error:', error.message);
+        });
+      } else {
+        // Fallback to localhost for local development
+        const options = {
+          hostname: 'localhost',
+          port: this.config.port,
+          path: '/health',
+          method: 'GET',
+        };
+
+        const req = http.request(options, (res) => {
+          const timestamp = new Date().toISOString();
+          console.log(`🏓 [${timestamp}] Self-ping successful (status: ${res.statusCode})`);
+        });
+
+        req.on('error', (error) => {
+          console.error('Self-ping error:', error.message);
+        });
+
+        req.end();
+      }
+    };
+
+    // Perform initial ping after 1 minute
+    setTimeout(() => {
+      ping();
+      // Then set up regular interval
+      this.selfPingInterval = setInterval(ping, PING_INTERVAL);
+    }, 60000);
+
+    const target = this.config.serviceUrl || `http://localhost:${this.config.port}`;
+    console.log(`🏓 Self-ping enabled: pinging ${target}/health every 15 minutes to prevent inactivity`);
+  }
+
   setupGracefulShutdown(): void {
     const shutdown = (signal: string) => {
       console.log(`\n🛑 Received ${signal}, shutting down gracefully...`);
+
+      // Clear self-ping interval
+      if (this.selfPingInterval) {
+        clearInterval(this.selfPingInterval);
+        console.log('🏓 Self-ping stopped');
+      }
+
       if (this.server) {
         this.server.close(() => {
           console.log('👋 Server closed');
@@ -136,6 +192,7 @@ class SlackBot {
   start(): void {
     this.startScheduler();
     this.startHealthCheckServer();
+    this.startSelfPing();
     this.setupGracefulShutdown();
   }
 }

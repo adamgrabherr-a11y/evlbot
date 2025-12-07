@@ -22,5 +22,6 @@ export function loadConfig(): BotConfig {
     timezone: process.env.TIMEZONE || 'Europe/Prague',
     cronTime: process.env.CRON_TIME || '* 6 * * 1-5',
     port: parseInt(process.env.PORT || '3000', 10),
+    serviceUrl: process.env.SERVICE_URL,
   };
 }

@@ -5,6 +5,7 @@ export interface BotConfig {
   timezone: string;
   cronTime: string;
   port: number;
+  serviceUrl?: string;
 }
 
 export interface HealthCheckResponse {
