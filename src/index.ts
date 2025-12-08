@@ -2,8 +2,14 @@ import { WebClient, ChatPostMessageResponse } from '@slack/web-api';
 import cron from 'node-cron';
 import http from 'http';
 import https from 'https';
+import dayjs from 'dayjs';
+import utc from 'dayjs/plugin/utc';
+import timezone from 'dayjs/plugin/timezone';
 import { loadConfig } from './config';
 import { HealthCheckResponse } from './types';
+
+dayjs.extend(utc);
+dayjs.extend(timezone);
 
 if (process.stdout.setDefaultEncoding) {
   process.stdout.setDefaultEncoding('utf8');
@@ -39,7 +45,7 @@ class SlackBot {
         ],
       });
 
-      const timestamp = new Date().toISOString();
+      const timestamp = dayjs().tz(this.config.timezone).format('DD/MM/YYYY, HH:mm:ss');
       console.log(`✅ [${timestamp}] Message sent successfully to channel ${this.config.channelId}`);
       
       return result;
@@ -127,7 +133,7 @@ class SlackBot {
         const url = `${this.config.serviceUrl}/health`;
 
         https.get(url, (res) => {
-          const timestamp = new Date().toISOString();
+          const timestamp = dayjs().tz(this.config.timezone).format('DD/MM/YYYY, HH:mm:ss');
           console.log(`🏓 [${timestamp}] Self-ping successful (status: ${res.statusCode})`);
         }).on('error', (error) => {
           console.error('Self-ping error:', error.message);
@@ -142,7 +148,7 @@ class SlackBot {
         };
 
         const req = http.request(options, (res) => {
-          const timestamp = new Date().toISOString();
+          const timestamp = dayjs().tz(this.config.timezone).format('DD/MM/YYYY, HH:mm:ss');
           console.log(`🏓 [${timestamp}] Self-ping successful (status: ${res.statusCode})`);
         });
 
@@ -162,7 +168,7 @@ class SlackBot {
     }, 60000);
 
     const target = this.config.serviceUrl || `http://localhost:${this.config.port}`;
-    console.log(`🏓 Self-ping enabled: pinging ${target}/health every 15 minutes to prevent inactivity`);
+    console.log(`🏓 Self-ping enabled: pinging ${target}/health every 14 minutes to prevent inactivity`);
   }
 
   setupGracefulShutdown(): void {
