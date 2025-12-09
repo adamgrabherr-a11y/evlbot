@@ -31,15 +31,18 @@ class SlackBot {
 
   async sendMessage(): Promise<ChatPostMessageResponse> {
     try {
+      const today = dayjs().tz(this.config.timezone).format('DD.MM.YYYY');
+      const messageText = this.config.message.replace('{today}', today);
+
       const result = await this.slack.chat.postMessage({
         channel: this.config.channelId,
-        text: this.config.message,
+        text: messageText,
         blocks: [
           {
             type: 'section',
             text: {
               type: 'mrkdwn',
-              text: this.config.message,
+              text: messageText,
             },
           },
         ],
@@ -47,7 +50,7 @@ class SlackBot {
 
       const timestamp = dayjs().tz(this.config.timezone).format('DD/MM/YYYY, HH:mm:ss');
       console.log(`✅ [${timestamp}] Message sent successfully to channel ${this.config.channelId}`);
-      
+
       return result;
     } catch (error) {
       console.error('❌ Error sending message:', error instanceof Error ? error.message : error);
