@@ -20,6 +20,7 @@ export function loadConfig(): BotConfig {
   return {
     slackBotToken,
     channelId,
+    channelLogId: process.env.CHANNEL_LOG_ID,
     message: process.env.SLACK_MESSAGE || 'Good morning team! 🌅 Daily standup reminder.',
     timezone: tz,
     cronTime: process.env.CRON_TIME || '* 6 * * 1-5',

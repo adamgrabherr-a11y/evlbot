@@ -1,6 +1,7 @@
 export interface BotConfig {
   slackBotToken: string;
   channelId: string;
+  channelLogId?: string;
   message: string;
   timezone: string;
   cronTime: string;

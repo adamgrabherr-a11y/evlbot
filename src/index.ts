@@ -175,8 +175,21 @@ class SlackBot {
   }
 
   setupGracefulShutdown(): void {
-    const shutdown = (signal: string) => {
+    const shutdown = async (signal: string) => {
       console.log(`\n🛑 Received ${signal}, shutting down gracefully...`);
+
+      // Send shutdown notification to Slack
+      try {
+        const timestamp = dayjs().tz(this.config.timezone).format('DD/MM/YYYY, HH:mm:ss');
+        const logChannel = this.config.channelLogId || this.config.channelId;
+        await this.slack.chat.postMessage({
+          channel: logChannel,
+          text: `⚠️ Bot is shutting down (${signal}) at ${timestamp}`,
+        });
+        console.log('📤 Shutdown notification sent to Slack');
+      } catch (error) {
+        console.error('❌ Failed to send shutdown notification:', error instanceof Error ? error.message : error);
+      }
 
       // Clear self-ping interval
       if (this.selfPingInterval) {
